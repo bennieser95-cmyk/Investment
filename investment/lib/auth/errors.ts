@@ -14,6 +14,7 @@ export function getAuthErrorMessage(error: unknown): string {
       case "email_exists":
         return "Dieses Konto existiert bereits. Bitte einloggen.";
       case "email_not_confirmed":
+      case "email_not_verified":
         return "Bitte bestaetige zuerst deine E-Mail-Adresse.";
       default:
         return error.message || "Authentifizierung fehlgeschlagen. Bitte erneut versuchen.";

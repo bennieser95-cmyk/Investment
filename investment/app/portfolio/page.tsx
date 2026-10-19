@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { PortfolioView } from "@/Components/FinanceViews";
 import { auth } from "@/lib/auth/server";
 import { getOrCreatePortfolio } from "@/lib/portfolio";
+import { canAccessPortfolio } from "@/lib/auth/portfolio-access";
 
 export const metadata: Metadata = { title: "Portfolio" };
 
@@ -15,6 +16,9 @@ export default async function PortfolioPage() {
   }
   if (!session?.user) {
     redirect("/auth/sign-in");
+  }
+  if (!canAccessPortfolio(session.user)) {
+    redirect("/auth/verify-email");
   }
 
   const portfolio = await getOrCreatePortfolio(session.user.id);

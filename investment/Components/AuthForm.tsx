@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 import { getAuthErrorMessage } from "@/lib/auth/errors";
+import { canAccessPortfolio } from "@/lib/auth/portfolio-access";
 
 export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const isSignUp = mode === "sign-up";
@@ -57,6 +58,10 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         : await authClient.signIn.email({ email, password });
 
       if (result.error) {
+        if (["email_not_confirmed", "email_not_verified"].includes(result.error.code?.toLowerCase() || "")) {
+          router.replace("/auth/verify-email");
+          return;
+        }
         setError(getAuthErrorMessage(result.error));
         return;
       }
@@ -67,11 +72,15 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         return;
       }
       if (!current.data?.user) {
+        if (isSignUp) {
+          router.replace("/auth/verify-email");
+          return;
+        }
         setMessage("Keine aktive Sitzung. Bitte melde dich an und prüfe gegebenenfalls deine E-Mails zur Kontobestätigung.");
         return;
       }
 
-      router.replace("/portfolio");
+      router.replace(canAccessPortfolio(current.data.user) ? "/portfolio" : "/auth/verify-email");
       router.refresh();
     } catch (error) {
       console.error("Neon Auth submission failed:", error);
@@ -153,7 +162,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             ) : session?.user ? (
               <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-5">
                 <p className="text-sm leading-6 text-slate-700">Du bist bereits als <span className="font-medium text-slate-900">{session.user.email}</span> angemeldet.</p>
-                <Link href="/portfolio" className="mt-4 inline-flex font-medium text-sky-700 hover:text-sky-900">Zum Portfolio <span aria-hidden="true" className="ml-1">→</span></Link>
+                <Link href={canAccessPortfolio(session.user) ? "/portfolio" : "/auth/verify-email"} className="mt-4 inline-flex font-medium text-sky-700 hover:text-sky-900">{canAccessPortfolio(session.user) ? "Zum Portfolio" : "E-Mail bestätigen"} <span aria-hidden="true" className="ml-1">→</span></Link>
                 <button
                   type="button"
                   disabled={signingOut}

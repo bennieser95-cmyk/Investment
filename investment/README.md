@@ -68,8 +68,8 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 Run all commands below from this `investment` directory, not the repository
 root. The independent files in the repository root are not used by this app.
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL` to the pooled connection
-   string from the Neon dashboard. Never commit credentials.
+1. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to the pooled
+   connection string of the **development** Neon branch. Never commit credentials.
 2. Run `bun install` and `bun run db:generate`.
 3. Run `bun run db:validate` to validate the schema.
 4. Run `bun run db:check` to verify the connection with a read-only `SELECT 1`.
@@ -94,8 +94,11 @@ profiles through Neon Auth instead. Read profiles with `prisma.user.findUnique`.
 
 Apply migrations to a database with Neon Auth already enabled using
 `bunx prisma migrate deploy`; generate the client with `bun run db:generate`.
-For CLI migrations, use a direct (non-pooler) Neon connection, for example by
-setting `DATABASE_URL` for that command. Do not use `prisma db push` to replace
+For CLI migrations, set optional `DIRECT_URL` to a direct (non-pooler)
+connection on the same branch. Prisma CLI uses `DIRECT_URL` when provided,
+otherwise `DATABASE_URL`. The app always uses `DATABASE_URL`. Both the CLI
+and database test scripts load `.env.local` before `.env`; existing process
+variables take precedence. Do not use `prisma db push` to replace
 this migration: it cannot create the synchronization trigger. Local migration
 development/shadow databases also need the `neon_auth."user"` table.
 
@@ -145,9 +148,14 @@ No user data is stored in localStorage. The Prisma schema describes only
 app-owned tables; do not use Prisma to alter Neon's managed auth tables.
 The migration adds only a synchronization trigger to the managed user table.
 
-Localhost is allowed by the current Neon Auth configuration. Add production
-and preview origins explicitly to Neon Auth's trusted domains before deploying;
-the existing `https://investment-five-blush.vercel.app` origin is registered.
+Localhost is allowed for development. Use the separate `development` branch
+(`br-spring-lake-b940uf5q`) and its Auth URL locally, not the production branch
+(`br-little-flower-b9sm662g`). Branching initially copies parent data, including
+auth accounts; later writes are isolated. Treat development data as confidential
+and never use production accounts for feature tests.
+The production origin `https://investment-five-blush.vercel.app` is registered.
+Preview deployments need their own non-production database/Auth URLs and
+explicitly trusted domains; never reuse production credentials in previews.
 For all protected data/actions, validate `auth.getSession()` on the server;
 the Navbar's client-side state is not authorization.
 
@@ -162,6 +170,10 @@ Manual checks:
 - Sign in with two different accounts: each gets its own persistent portfolio
   and a `Hallo, <name>!` greeting using its database profile.
 - Incorrect credentials and network/session errors display an error.
+- In production, unverified sessions cannot access the portfolio and portfolio
+  links stay hidden. `/auth/verify-email` accepts an email verification code and
+  can resend it. It never stores the email, password or code in localStorage or
+  URL parameters. Development mode permits unverified accounts.
 - Check the mobile layout and keyboard navigation.
 
 If the browser reports `ERR_CONNECTION_REFUSED`, start the local app with
@@ -173,6 +185,39 @@ failure. Run the error handling regression checks with
 
 ## Deploying
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### V1 production configuration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. In Vercel set Root Directory to `investment`, Production Branch to `main`
+   and the Bun package manager. `vercel.json` runs `bun run build:production`:
+   apply committed Prisma migrations first, then generate the client and build.
+   Migration failures stop deployment; no `db push`, reset or automatic rollback.
+2. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`
+   in **Production**, pointing to Neon's `production` branch. Use a separate
+   random cookie secret per environment. Optionally add `DIRECT_URL` for
+   migrations. Local env files are ignored by Git and never deployed.
+3. In [Neon Console](https://console.neon.tech), select project **Investment**,
+   branch **production**, then **Settings → Better Auth**. Under email/password
+   authentication enable **Require email verification** and choose verification
+   codes (**OTP**). Enable sending verification on signup/signin if these
+   switches are shown. Save. Existing unverified users must verify too; the
+   production app does not grandfather old sessions.
+4. On the production branch configure **Custom SMTP provider** with your own
+   host, port, username, password and sender. Do not commit SMTP credentials.
+   Neon's shared sender is development-only/rate-limited; V1's OTP UI supports
+   both senders, but reliable production delivery needs your own provider.
+   Only enable OAuth when your own production provider credentials and a UI
+   are configured; V1 exposes email/password authentication only.
+5. Keep localhost available on **development**. Once local envs point there,
+   disable **Allow Localhost** on production in the Console (optional until
+   that local cutover is complete). Do not add wildcard trusted origins.
+6. Review backup and availability requirements before real financial data:
+   the current Free plan has **6 hours PITR** and no scheduled snapshots.
+   Longer retention/backup schedules and different compute settings require
+   a plan review. No paid upgrade is performed by this release.
+7. Run `bun run lint`, `bun run test`, then `bun run build`.
+   Database regression tests perform
+   rolled-back writes and should run against development only.
+8. After deployment smoke-test signup, email arrival, invalid/expired OTP,
+   resend, verification, login/logout, reload, anonymous portfolio redirects
+   and two-user isolation on the production domain. A successful build alone
+   does not verify SMTP delivery or the Neon verification toggle.

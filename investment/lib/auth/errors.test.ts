@@ -29,6 +29,15 @@ test("existing accounts and unconfirmed emails have actionable messages", () => 
   );
 });
 
+test("Better Auth email verification failures have an actionable message", () => {
+  for (const code of ["EMAIL_NOT_VERIFIED", "email_not_verified"]) {
+    assert.match(
+      getAuthErrorMessage(new AuthApiError("Email not verified", 403, code)),
+      /bestaetige/,
+    );
+  }
+});
+
 test("other Neon errors retain the actual service error", () => {
   assert.equal(
     getAuthErrorMessage(new AuthError("Auth service unavailable", 503)),

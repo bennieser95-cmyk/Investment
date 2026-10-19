@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { getAuthErrorMessage } from "@/lib/auth/errors";
+import { canAccessPortfolio } from "@/lib/auth/portfolio-access";
 import { Brand, Icon } from "./InvestmentUI";
 
 export default function Navbar() {
@@ -49,7 +50,7 @@ export default function Navbar() {
       >
         <Brand />
         <div className={`nav-links${menuOpen ? " is-open" : ""}`} id="main-navigation">
-          {links.filter(link => link.href !== "/portfolio" || (!isPending && !error && user)).map(link => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{link.label}</Link>)}
+          {links.filter(link => link.href !== "/portfolio" || (!isPending && !error && canAccessPortfolio(user))).map(link => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setMenuOpen(false)}>{link.label}</Link>)}
         </div>
         <div className="nav-account flex items-center gap-2 text-sm">
           {isPending ? (
@@ -76,6 +77,7 @@ export default function Navbar() {
               <div className="absolute right-0 mt-3 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl">
                 <p className="font-semibold break-words">{user.name || "Mein Profil"}</p>
                 <p className="mt-1 break-words text-zinc-500">{user.email}</p>
+                {!canAccessPortfolio(user) && <Link href="/auth/verify-email" className="mt-3 block underline">E-Mail bestätigen</Link>}
                 <button
                   type="button"
                   disabled={signingOut}
