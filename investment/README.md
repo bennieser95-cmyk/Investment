@@ -191,6 +191,8 @@ failure. Run the error handling regression checks with
    and the Bun package manager. `vercel.json` runs `bun run build:production`:
    apply committed Prisma migrations first, then generate the client and build.
    Migration failures stop deployment; no `db push`, reset or automatic rollback.
+   Next.js bundling and file tracing are explicitly rooted in this application
+   so unrelated root-level tooling and lockfiles do not affect deployments.
 2. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`
    in **Production**, pointing to Neon's `production` branch. Use a separate
    random cookie secret per environment. Optionally add `DIRECT_URL` for
