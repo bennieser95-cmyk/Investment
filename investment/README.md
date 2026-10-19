@@ -20,6 +20,40 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Investment interface
+
+The responsive German interface shares a sky-blue and white design,
+navigation, and footer across all pages. The application fills the viewport
+width without an outer card, margins, rounded corners, or a maximum width:
+
+- `/`: landing page and illustrative app preview.
+- `/portfolio`: protected personal portfolio, created once per signed-in user
+  in Neon. The greeting reads the current name from the mirrored `User` table.
+  New portfolios start empty with zero balances, without shared demo holdings.
+  Signed-out visitors are redirected to `/auth/sign-in`.
+- `/markets`: fictional market data, search, category filters and a temporary
+  watchlist. Watchlist selections reset when this view is unmounted.
+- `/savings`: interactive savings calculator with monthly deposits, duration
+  and assumed effective annual return. Deposits are made at month-end;
+  taxes, fees and inflation are excluded. No real savings plan is created.
+- `/learn`: expandable introductory investment articles.
+- `/auth/sign-in` and `/auth/sign-up`: existing Neon Auth flows.
+
+Reading text uses 18px type and form inputs use 16px; supporting labels use
+12–14px with high-contrast dark blue-gray text (`#3f5360`). Secondary labels,
+placeholders, and preview captions use the same darker text color rather
+than pale gray. Navigation uses 16–17px links and highlights the
+active page. At widths up to 1100px it switches to an expandable menu so the
+links remain readable instead of shrinking. The illustrative phone preview
+keeps its miniature proportions.
+
+Landing-page portfolio previews, market quotes, indices and charts are
+illustrative demo data, not live quotes or authenticated user holdings.
+The personal portfolio does not yet support adding holdings. No brokerage,
+order execution, deposit or investment-account integration is implemented.
+The calculator is an educational simulation, not a forecast or guarantee.
+The named investment providers do not indicate partnerships.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
@@ -69,6 +103,15 @@ Run `bun run db:test-users` to check existing profile consistency and the
 insert/update trigger through Prisma. Test profiles are created in a transaction
 that is deliberately rolled back; no test accounts are retained.
 
+The `Portfolio` table has the owner's `User` UUID as its primary key and foreign
+key, guaranteeing at most one portfolio per account. It is created lazily on
+the first authenticated portfolio visit and persists across logins. Server-side
+queries take the owner ID only from `auth.getSession()`, never from request
+parameters. Deleting the owner cascades to the portfolio. Apply the personal
+portfolio migration before running the app, then regenerate Prisma Client.
+Run `bun run db:test-portfolios` to check separate ownership, repeat access,
+current database names and cascading deletion in a rolled-back transaction.
+
 `bun run build` generates Prisma Client before building Next.js. Generation
 does not connect to the database. On Vercel, keep the Root Directory set to
 `investment` and configure `DATABASE_URL` for each required environment before
@@ -79,6 +122,9 @@ automatically.
 
 The shared `Components/Navbar.tsx` shows Login and registration links while
 signed out, and a profile menu (name, email, sign out) while signed in.
+Portfolio links in the navigation, footer and landing page are hidden until
+the session is loaded and authenticated. Registration/login with an active
+session takes the user to their portfolio; sign-out returns to the landing page.
 The forms are available at `/auth/sign-in` and `/auth/sign-up`.
 
 Enable Neon Auth (Better Auth) for the same Neon branch/database used by this
@@ -102,7 +148,7 @@ The migration adds only a synchronization trigger to the managed user table.
 Localhost is allowed by the current Neon Auth configuration. Add production
 and preview origins explicitly to Neon Auth's trusted domains before deploying;
 the existing `https://investment-five-blush.vercel.app` origin is registered.
-For future protected data/actions, validate `auth.getSession()` on the server;
+For all protected data/actions, validate `auth.getSession()` on the server;
 the Navbar's client-side state is not authorization.
 
 Manual checks:
@@ -111,6 +157,10 @@ Manual checks:
 - After registration/login: the profile replaces both links.
 - Reload: the session and profile persist.
 - Sign out from the profile: the auth links return.
+- Signed out: no portfolio links are visible, including in the footer and on
+  the landing page; opening `/portfolio` directly leads to login.
+- Sign in with two different accounts: each gets its own persistent portfolio
+  and a `Hallo, <name>!` greeting using its database profile.
 - Incorrect credentials and network/session errors display an error.
 - Check the mobile layout and keyboard navigation.
 

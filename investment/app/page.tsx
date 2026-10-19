@@ -1,69 +1,41 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Chart, Icon } from "@/Components/InvestmentUI";
+import { PortfolioLink } from "@/Components/PortfolioLink";
+
+function PhonePreview() {
+  return <div className="phone" aria-label="Vorschau eines beispielhaften Investment-Portfolios">
+    <div className="phone-status"><b>9:41</b><span className="phone-island" /><span>▮▮▮ ▰</span></div>
+    <div className="phone-content">
+      <div className="phone-greeting"><span className="avatar">JL</span><span>Dein nächster Schritt?<br /><b>Groß denken, Julia.</b></span><span className="notification-dot">♧</span></div>
+      <div className="phone-balance"><span>Dein Gesamtvermögen <span className="tiny-demo">DEMO</span></span><h3>56.750<span>,00 €</span></h3><span className="positive">↗ +4.285,50 € (8,17 %)</span><small>dieses Jahr</small></div>
+      <Chart />
+      <div className="phone-periods"><span>1W</span><span>1M</span><b>1J</b><span>3J</span><span>MAX</span></div>
+      <div className="phone-actions"><span><i>＋</i>Einzahlen</span><span><i>↗</i>Investieren</span><span><i>⇄</i>Übertragen</span></div>
+      <div className="phone-assets-title"><b>Deine Investments</b><span>Alle ansehen ↗</span></div>
+      <div className="phone-asset"><span className="asset-icon wine">VW</span><span><b>FTSE All-World</b><small>Vanguard · ETF</small></span><span><b>24.560 €</b><small className="positive">+12,48 %</small></span></div>
+      <div className="phone-asset"><span className="asset-icon ink">A</span><span><b>Apple</b><small>AAPL · Aktie</small></span><span><b>12.440 €</b><small className="positive">+8,32 %</small></span></div>
+      <div className="phone-bottom"><span>◫<small>Übersicht</small></span><span>⌁<small>Märkte</small></span><span>◎<small>Sparpläne</small></span><span>◯<small>Profil</small></span></div>
+    </div>
+  </div>;
+}
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+  return <main>
+    <section className="hero sky">
+      <div className="cloud cloud-one" /><div className="cloud cloud-two" /><div className="cloud cloud-three" />
+      <div className="hero-copy"><span className="eyebrow"><span />DEINE ZUKUNFT HAT POTENZIAL</span><h1>Aus deinem Geld.<br />Wird deine <span className="serif">Zukunft.</span></h1><p>Investieren darf sich einfach anfühlen.<br />Entdecke neue Möglichkeiten, behalte den Überblick<br className="desktop-break" /> und lass dein Vermögen mit dir wachsen.</p><div className="hero-buttons"><Link href="/auth/sign-up" className="button button-dark">Jetzt loslegen <Icon /></Link><PortfolioLink className="text-link">Die App entdecken <span>↗</span></PortfolioLink></div><div className="hero-trust"><div className="avatar-stack"><span>JS</span><span>MK</span><span>AL</span><span>+</span></div><div><span className="stars">★★★★★</span><small>Für Menschen, die weiterdenken.</small></div></div></div>
+      <div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><span className="visual-caption">KLEINE SCHRITTE. GROSSE MÖGLICHKEITEN.</span><PhonePreview /><div className="floating-card growth-card"><span className="float-icon"><Icon name="trend" /></span><div><small>Dein Geld in Bewegung</small><strong>+8,17 % <span>↗</span></strong><span className="float-sub">Beispielhafte Entwicklung</span></div><Chart compact /></div><div className="floating-card plan-card"><span className="plan-flower">✳</span><div><small>Dein Zukunfts-Ich sagt</small><strong>Danke fürs Anfangen.</strong><span className="float-sub"><span className="green-dot" /> Schritt für Schritt Vermögen aufbauen</span></div></div><div className="visual-footnote"><span /> Deutlich mehr Überblick. Deutlich weniger Bauchgefühl.</div></div>
+      <div className="hero-bottom"><span><Icon name="shield" size={15} />Sicherheit im Fokus</span><span><Icon name="globe" size={15} />Weltweit Möglichkeiten entdecken</span><span><Icon name="layers" size={15} />Alles an einem Ort</span><span className="hero-index">01 — DEIN NEUER WEITBLICK</span></div>
+    </section>
+
+    <section className="partner-strip"><span>GROSSE IDEEN.<br />GRENZENLOSE MÖGLICHKEITEN.</span><div>Vanguard<span>®</span></div><div className="partner-blackrock">BlackRock.</div><div className="partner-ishares">iShares<span> by BlackRock</span></div><div className="partner-sp">S&P Global</div><small>Eine Auswahl bekannter Marktanbieter.<br />Keine Partnerschaften oder Empfehlungen.</small></section>
+
+    <section className="intro-section section-pad"><div className="blue-orb" /><span className="eyebrow">WENIGER KOMPLIZIERT. MEHR FÜR DICH.</span><h2>Du hast Pläne fürs Leben.<br />Wir geben deinem Geld <span className="serif">Perspektive.</span></h2><p>Vom ersten Investment bis zum großen Ziel. Ein Ort, an dem du<br className="desktop-break" /> deine Finanzen verstehst und deine nächsten Schritte findest.</p></section>
+
+    <section className="features-section section-pad"><div className="feature-visual"><div className="mini-portfolio"><div className="mini-top"><span className="eyebrow">DEIN VERMÖGEN</span><Icon name="wallet" /></div><h3>Alles im grünen Bereich.</h3><div className="donut"><div><small>Gesamtvermögen</small><strong>56.750 €</strong><span className="positive">↗ +8,17 %</span></div></div><div className="allocation-legend"><span><i />ETFs <b>57 %</b></span><span><i />Aktien <b>37 %</b></span><span><i />Krypto <b>6 %</b></span></div><span className="mini-footnote">Illustrative Portfolio-Aufteilung · Demo</span></div><div className="small-float"><span className="check-circle"><Icon name="check" size={17} /></span><span>Ein gutes Gefühl.<br /><b>Weil du den Überblick hast.</b></span></div></div><div className="feature-copy"><span className="eyebrow">DEINE FINANZEN. DEIN FLOW.</span><h2>Einfach gedacht.<br />Für mehr <span className="serif">gemacht.</span></h2><p>Kein Finanz-Chaos, keine endlosen Tabellen. Sondern die Klarheit, die du brauchst, um deinen eigenen Weg zu gehen.</p><div className="feature-grid">{[{ icon: "layers" as const, title: "Dein ganzes Portfolio", text: "Alle Investments. Ein Überblick. Verstehe, wie sich dein Vermögen entwickelt." }, { icon: "globe" as const, title: "Eine Welt voller Chancen", text: "Entdecke Aktien, ETFs und neue Perspektiven für dein Geld." }, { icon: "trend" as const, title: "Kleine Schritte, große Ziele", text: "Entdecke mit dem Sparplanrechner, was Regelmäßigkeit bewirken kann." }, { icon: "book" as const, title: "Wissen, das weiterbringt", text: "Finanzwissen ohne Fachchinesisch. Für Entscheidungen mit gutem Gefühl." }].map(item => <div key={item.title}><span className="feature-icon"><Icon name={item.icon} /></span><h3>{item.title}</h3><p>{item.text}</p></div>)}</div><PortfolioLink className="text-link">Deinen Überblick entdecken <Icon size={17} /></PortfolioLink></div></section>
+
+    <section className="journey-section section-pad"><div className="section-heading"><div><span className="eyebrow">DEIN GELD KANN MEHR.</span><h2>Wohin soll deine <span className="serif">Reise gehen?</span></h2></div><p>Du bestimmst die Richtung.<br />Wir machen den nächsten Schritt einfacher.</p></div><div className="journey-grid"><Link href="/markets" className="journey-card"><span className="card-number">01 / ENTDECKEN</span><div className="journey-art market-art"><span>↗</span><span>↗</span><span>↗</span></div><h3>Chancen entdecken.</h3><p>Die Märkte von heute. Die Möglichkeiten von morgen.</p><span className="round-arrow"><Icon /></span></Link><Link href="/savings" className="journey-card"><span className="card-number">02 / DRANBLEIBEN</span><div className="journey-art savings-art"><i /><i /><i /><i /><i /></div><h3>Zukunft zur Gewohnheit machen.</h3><p>Mit einem Plan, der zu dir und deinem Leben passt.</p><span className="round-arrow"><Icon /></span></Link><Link href="/learn" className="journey-card"><span className="card-number">03 / WEITERWACHSEN</span><div className="journey-art learn-art"><Icon name="book" size={70} /><span>+</span></div><h3>Mit deinem Wissen wachsen.</h3><p>Aus guten Fragen werden fundierte Entscheidungen.</p><span className="round-arrow"><Icon /></span></Link></div></section>
+
+    <section className="cta-section sky"><div className="cloud cloud-two" /><span className="eyebrow">DEIN MORGEN BEGINNT HEUTE.</span><h2>Mehr aus deinem Geld.<br />Mehr aus deiner <span className="serif">Zukunft.</span></h2><p>Du musst nicht alles wissen. Nur den ersten Schritt machen.</p><Link href="/auth/sign-up" className="button button-dark">Deine Reise starten <Icon /></Link><small>In deinem Tempo. In deine Richtung.</small></section>
+  </main>;
 }

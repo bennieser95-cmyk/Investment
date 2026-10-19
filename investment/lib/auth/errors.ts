@@ -2,7 +2,12 @@ import { isAuthError } from "@neondatabase/auth/next";
 
 export function getAuthErrorMessage(error: unknown): string {
   if (isAuthError(error)) {
-    switch (error.code) {
+    switch (error.code?.toLowerCase()) {
+      case "invalid_email":
+      case "email_invalid":
+      case "invalid_email_address":
+      case "email_address_invalid":
+        return "Ungültige E-Mail-Adresse. Bitte gib eine gültige E-Mail-Adresse an.";
       case "invalid_credentials":
         return "E-Mail oder Passwort ist falsch.";
       case "user_already_exists":

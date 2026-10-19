@@ -8,6 +8,16 @@ test("invalid credentials are not reported as a connection failure", () => {
   assert.equal(getAuthErrorMessage(error), "E-Mail oder Passwort ist falsch.");
 });
 
+test("invalid email addresses get a clear email-specific message", () => {
+  for (const code of ["invalid_email", "email_invalid", "INVALID_EMAIL_ADDRESS"]) {
+    const error = new AuthApiError("Invalid email", 400, code);
+    assert.equal(
+      getAuthErrorMessage(error),
+      "Ungültige E-Mail-Adresse. Bitte gib eine gültige E-Mail-Adresse an.",
+    );
+  }
+});
+
 test("existing accounts and unconfirmed emails have actionable messages", () => {
   assert.match(
     getAuthErrorMessage(new AuthApiError("User exists", 422, "user_already_exists")),

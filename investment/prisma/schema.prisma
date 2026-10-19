@@ -15,4 +15,11 @@ model User {
   image         String?
   createdAt     DateTime @db.Timestamptz(6)
   updatedAt     DateTime @db.Timestamptz(6)
+  portfolio     Portfolio?
+}
+
+model Portfolio {
+  userId    String   @id @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
 }
