@@ -2,7 +2,9 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
-import { prisma } from "../lib/prisma";
+import { getPrisma } from "../lib/prisma";
+
+const prisma = getPrisma();
 
 after(async () => {
   await prisma.$disconnect();

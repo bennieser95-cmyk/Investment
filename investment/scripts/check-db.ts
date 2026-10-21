@@ -1,5 +1,7 @@
 import "dotenv/config";
-import { prisma } from "../lib/prisma";
+import { getPrisma } from "../lib/prisma";
+
+const prisma = getPrisma();
 
 async function main() {
   try {

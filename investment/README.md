@@ -77,7 +77,9 @@ root. The independent files in the repository root are not used by this app.
 Use the shared client only in server-side code:
 
 ```ts
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
+
+const prisma = getPrisma();
 ```
 
 The client is reused during development reloads. Client Components cannot
@@ -185,12 +187,84 @@ failure. Run the error handling regression checks with
 
 ## Deploying
 
+### Docker deployment on Vercel
+
+Vercel's beta Container Runtime builds `Dockerfile.vercel` and runs the
+resulting Linux/AMD64 image. `vercel.json` selects the `container` framework
+and routes HTTP traffic to port 3000. Neon remains the external managed
+database and authentication service; no database or credentials are packaged
+in the image.
+
+Prerequisites: Node.js 24, Bun 1.3.14, Docker Desktop with a running Linux
+engine, and the Vercel CLI (`npm install --global vercel`, then `vercel login`).
+On Windows, restart the terminal after installing Docker Desktop so Docker's
+CLI and credential helper are on `PATH`.
+
+From this app directory:
+
+```powershell
+bun run lint
+bun run test
+docker build --platform linux/amd64 -f Dockerfile.vercel -t investment:local .
+docker run --rm -p 3000:3000 --env-file .env.docker investment:local
+```
+
+Create an ignored `.env.docker` containing the three real variables
+`DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`, one
+`KEY=value` per line without surrounding quotes. Use the **development**
+branch for local smoke tests. The app's split `.env` / `.env.local` files
+are not loaded into Docker automatically.
+
+The multi-stage build installs from the frozen Bun lockfile, generates
+Prisma Client and builds Next.js standalone output without database access
+or secrets. Auth and Prisma clients initialize lazily on the first access.
+The final image runs as a non-root user and includes static/public assets.
+The startup preflight rejects missing or invalid runtime configuration;
+it never applies migrations. `.dockerignore` excludes env files,
+local dependencies, generated output and Vercel credentials. The repository's
+`.vercelignore` also excludes secrets from CLI uploads and explicitly includes
+`.dockerignore`, which Vercel otherwise excludes by default.
+
+For deployment, keep the existing Vercel project's Root Directory at
+`investment` and configure the production variables described below.
+Link and deploy from the **repository root**, since Vercel applies that
+Root Directory to the uploaded repository:
+
+```powershell
+vercel link --yes --project investment
+vercel deploy --prod --skip-domain
+# After smoke-testing the deployment URL:
+vercel promote <deployment-url>
+```
+
+**Before deploying a schema change**, run `node scripts/check-production-env.mjs`
+and `bun run db:deploy` from this app directory in a trusted release environment
+with the correct production variables already injected. Both commands must
+succeed before deploying. Do not put secrets in Docker `ARG`/`ENV` instructions
+or pass them as build arguments. Container builds deliberately do not run
+`build:production`; unlike the previous native Next.js deployment, they cannot
+apply database migrations. Git-triggered container deployments likewise need
+an explicit migration/release step before rollout. Never reset a production
+database or use `db push` as a substitute.
+
+Vercel variables marked Secret cannot be downloaded with `vercel env pull`;
+the CLI writes `[SENSITIVE]` placeholders. Do not use those placeholders as
+runtime configuration or replace existing production secrets with local ones.
+
 ### V1 production configuration
 
 1. In Vercel set Root Directory to `investment`, Production Branch to `main`
-   and the Bun package manager. `vercel.json` runs `bun run build:production`:
-   apply committed Prisma migrations first, then generate the client and build.
-   Migration failures stop deployment; no `db push`, reset or automatic rollback.
+   and the Container framework. Configure the production environment and
+   apply committed migrations through the release step above before deployment.
+   For a native (non-container) build, `bun run build:production` still applies
+   migrations before generating Prisma Client and building Next.js.
+   Migration failures must stop deployment; no `db push`, reset or automatic rollback.
+   A preflight rejects missing variables, localhost URLs, mismatched Neon
+   database/Auth branches, disabled TLS and placeholder cookie secrets without
+   printing credentials. If migration errors mention `localhost:5432`, check
+   **both** `DATABASE_URL` and `DIRECT_URL` in Vercel: `DIRECT_URL` takes
+   precedence for migrations. Remove it when unused, or use the direct URL
+   for the same production branch.
    Next.js bundling and file tracing are explicitly rooted in this application
    so unrelated root-level tooling and lockfiles do not affect deployments.
 2. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`
