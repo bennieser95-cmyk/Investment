@@ -28,14 +28,18 @@ width without an outer card, margins, rounded corners, or a maximum width:
 
 - `/`: landing page and illustrative app preview.
 - `/portfolio`: protected personal portfolio, created once per signed-in user
-  in Neon. The greeting reads the current name from the mirrored `User` table.
-  New portfolios start empty with zero balances, without shared demo holdings.
+  in Neon. Add individual positions with their quantity and EUR purchase price;
+  view per-position and aggregate valuation, unrealized gain/loss, virtual
+  savings plans, and the checked transaction chain. New portfolios start empty.
   Signed-out visitors are redirected to `/auth/sign-in`.
 - `/markets`: fictional market data, search, category filters and a temporary
-  watchlist. Watchlist selections reset when this view is unmounted.
+  watchlist, with a link to the savings calculator. Watchlist selections reset
+  when this view is unmounted; these illustrative market prices are not live.
 - `/savings`: interactive savings calculator with monthly deposits, duration
   and assumed effective annual return. Deposits are made at month-end;
-  taxes, fees and inflation are excluded. No real savings plan is created.
+  taxes, fees and inflation are excluded. A signed-in user can activate a
+  **virtual** monthly savings plan using the calculator's current rate, a
+  searched investment and a first execution date. Plans can be paused/resumed.
 - `/learn`: expandable introductory investment articles.
 - `/auth/sign-in` and `/auth/sign-up`: existing Neon Auth flows.
 
@@ -49,10 +53,75 @@ keeps its miniature proportions.
 
 Landing-page portfolio previews, market quotes, indices and charts are
 illustrative demo data, not live quotes or authenticated user holdings.
-The personal portfolio does not yet support adding holdings. No brokerage,
-order execution, deposit or investment-account integration is implemented.
+The personal portfolio uses provider quotes, clearly labels delayed/cached
+prices, and shows unavailable values instead of treating missing quotes as zero.
+No brokerage, order execution, deposit, wallet or investment-account
+integration is implemented. No real securities or crypto are purchased and
+no money is debited.
 The calculator is an educational simulation, not a forecast or guarantee.
 The named investment providers do not indicate partnerships.
+
+## Portfolio, market data and virtual savings plans
+
+Set the following **server-side** variables in `.env.local` for development
+and in the appropriate Vercel environment for deployment. Never use a
+`NEXT_PUBLIC_` prefix or commit the keys:
+
+- `TWELVE_DATA_API_KEY`: Twelve Data key for stock/ETF quotes, instrument
+  search and currency conversion. A plan that covers the desired US and European
+  exchanges is required; exchange availability, rate limits and data delay
+  depend on the provider's plan. Missing keys or unsupported exchanges appear
+  as errors rather than fictitious prices.
+- `COINGECKO_DEMO_API_KEY` (optional): CoinGecko demo key for the public API.
+  Crypto search uses CoinGecko IDs rather than assuming tickers are unique.
+  CoinGecko rate limits also apply.
+- `CRON_SECRET`: random URL-safe secret with at least 16 characters, different
+  for each environment. Generate one with
+  `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+  It is required to activate or reactivate plans and to authorize cron calls.
+  Do not paste the value into source code, logs, or documentation.
+
+The portfolio polls while open every 60 seconds. Server-side quote and FX
+caches last up to 55 seconds before refresh; a previously saved quote may be
+shown with an explicit warning when an update fails. Twelve Data prices are
+converted to EUR, including the correct subunit for instruments quoted in
+British pence. The displayed timestamp is the older of the instrument and FX
+timestamps. Provider market hours and the subscribed plan can result in delayed
+quotes. A virtual savings execution never uses the failed-refresh fallback and
+requires a quote no older than 15 minutes for crypto or 72 hours for securities.
+
+Choose a first date in UTC, today or later. Each plan runs monthly on that day;
+for a 29th/30th/31st that does not exist in a month, it runs on that month's
+last day and returns to the original day later. A paused plan skips paused
+months when resumed. Active executions missed during an outage are each
+replayed once at the later available price, not at a historical price. The
+simulation's duration and assumed return do not become execution settings.
+
+`vercel.json` schedules `/api/cron/savings` daily at 15:00 UTC. On Vercel
+Hobby, an invocation can occur any time from 15:00 to 15:59 UTC; Vercel runs
+cron only on the production deployment. Local and preview deployments do not
+run this schedule automatically. To test them, make an authorized GET request
+to the endpoint with `Authorization: Bearer <CRON_SECRET>` from a trusted
+environment. Never expose the secret in a URL. An eligible plan created after
+the daily invocation is processed by a subsequent invocation.
+
+Each cron call processes up to 50 due plans, with at most 24 overdue monthly
+executions per plan. `executed`, `failed`, and `remaining` in the response
+should be monitored; remaining work continues at the next invocation and can
+also be processed by an authorized manual invocation. Failures are recorded
+on the affected plan and returned as HTTP 503; Vercel does not immediately
+retry failed cron invocations. Provider limits, an unavailable provider, a
+stale quote or a damaged chain can delay execution. A successful response or
+active plan is not a guarantee of future provider availability.
+
+Positions, purchases, chain blocks and the next plan date are updated in
+database transactions. A per-portfolio lock and unique plan/date key prevent
+the same scheduled purchase from being recorded twice under overlapping
+invocations. The SHA-256 chain detects changes against its saved head and
+recomputed positions; a failed check blocks new purchases. It is an internal
+audit log, not a public blockchain or a wallet. Without an independently
+anchored head, someone with database control can rewrite the entire history
+and its head, so it is not tamper-proof against that actor.
 
 ## Learn More
 
@@ -116,6 +185,18 @@ parameters. Deleting the owner cascades to the portfolio. Apply the personal
 portfolio migration before running the app, then regenerate Prisma Client.
 Run `bun run db:test-portfolios` to check separate ownership, repeat access,
 current database names and cascading deletion in a rolled-back transaction.
+After applying the investment migration to **development**, run
+`bun run db:test-investments` to exercise fractional purchases, catch-up dates,
+user isolation, paused plans and tamper detection in a rolled-back transaction.
+These tests use synthetic users and leave no test accounts behind. Do not run
+database regression tests against production.
+
+For the optional concurrency check, first verify that `DATABASE_URL` points to
+development, then set `INVESTMENT_CONCURRENCY_TEST=development` in the process
+environment and run `bun run db:test-investment-concurrency`. This check commits
+a synthetic user and a future-dated plan temporarily so two database
+transactions can overlap. It deletes the user and cascaded records afterward;
+if the process is interrupted, cleanup may need to be performed manually.
 
 `bun run build` generates Prisma Client before building Next.js. Generation
 does not connect to the database. On Vercel, keep the Root Directory set to
@@ -209,8 +290,9 @@ docker build --platform linux/amd64 -f Dockerfile.vercel -t investment:local .
 docker run --rm -p 3000:3000 --env-file .env.docker investment:local
 ```
 
-Create an ignored `.env.docker` containing the three real variables
-`DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`, one
+Create an ignored `.env.docker` containing the real variables
+`DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`,
+`TWELVE_DATA_API_KEY` and `CRON_SECRET`, one
 `KEY=value` per line without surrounding quotes. Use the **development**
 branch for local smoke tests. The app's split `.env` / `.env.local` files
 are not loaded into Docker automatically.
@@ -219,8 +301,10 @@ The multi-stage build installs from the frozen Bun lockfile, generates
 Prisma Client and builds Next.js standalone output without database access
 or secrets. Auth and Prisma clients initialize lazily on the first access.
 The final image runs as a non-root user and includes static/public assets.
-The startup preflight rejects missing or invalid runtime configuration;
-it never applies migrations. `.dockerignore` excludes env files,
+The startup preflight validates database and auth configuration; it never
+applies migrations. Missing investment API keys or cron configuration are
+reported by the affected feature rather than preventing the entire app from
+starting. `.dockerignore` excludes env files,
 local dependencies, generated output and Vercel credentials. The repository's
 `.vercelignore` also excludes secrets from CLI uploads and explicitly includes
 `.dockerignore`, which Vercel otherwise excludes by default.
@@ -267,10 +351,13 @@ runtime configuration or replace existing production secrets with local ones.
    for the same production branch.
    Next.js bundling and file tracing are explicitly rooted in this application
    so unrelated root-level tooling and lockfiles do not affect deployments.
-2. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`
+2. Set `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`,
+   `TWELVE_DATA_API_KEY` and `CRON_SECRET`
    in **Production**, pointing to Neon's `production` branch. Use a separate
    random cookie secret per environment. Optionally add `DIRECT_URL` for
-   migrations. Local env files are ignored by Git and never deployed.
+   migrations and `COINGECKO_DEMO_API_KEY` for CoinGecko. Local env files are
+   ignored by Git and never deployed. Verify the cron status and provider
+   coverage after configuring these values.
 3. In [Neon Console](https://console.neon.tech), select project **Investment**,
    branch **production**, then **Settings → Better Auth**. Under email/password
    authentication enable **Require email verification** and choose verification

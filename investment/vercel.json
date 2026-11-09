@@ -3,5 +3,8 @@
   "framework": "container",
   "env": {
     "PORT": "3000"
-  }
+  },
+  "crons": [
+    { "path": "/api/cron/savings", "schedule": "0 15 * * *" }
+  ]
 }
