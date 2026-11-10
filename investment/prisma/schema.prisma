@@ -7,6 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum AssetType {
+  krypto
+  aktie
+  etf
+}
+
 model User {
   id            String   @id @db.Uuid
   name          String
@@ -19,7 +25,84 @@ model User {
 }
 
 model Portfolio {
-  userId    String   @id @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId       String          @id @db.Uuid
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  chainLength  Int             @default(0)
+  chainHead    String          @default("0000000000000000000000000000000000000000000000000000000000000000") @db.Char(64)
+  positions    Position[]
+  savingsPlans SavingsPlan[]
+  blocks       PortfolioBlock[]
+}
+
+model Position {
+  id           String    @id @default(cuid())
+  userId       String    @db.Uuid
+  portfolio    Portfolio @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  assetType    AssetType
+  symbol       String    @db.VarChar(160)
+  exchange     String    @default("") @db.VarChar(16)
+  ticker       String    @db.VarChar(80)
+  name         String    @db.VarChar(240)
+  quantity     Decimal   @db.Decimal(60, 24)
+  costBasisEur Decimal   @db.Decimal(60, 30)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([userId, assetType, symbol, exchange])
+}
+
+model SavingsPlan {
+  id               String           @id @default(cuid())
+  userId           String           @db.Uuid
+  portfolio        Portfolio        @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  assetType        AssetType
+  symbol           String           @db.VarChar(160)
+  exchange         String           @default("") @db.VarChar(16)
+  ticker           String           @db.VarChar(80)
+  name             String           @db.VarChar(240)
+  monthlyAmountEur Decimal          @db.Decimal(20, 2)
+  dayOfMonth       Int
+  nextRunDate      DateTime         @db.Date
+  isActive         Boolean          @default(true)
+  lastAttemptAt    DateTime?        @db.Timestamptz(6)
+  lastExecutedAt   DateTime?        @db.Timestamptz(6)
+  lastError        String?          @db.VarChar(300)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @db.Timestamptz(6)
+  @@index([isActive, nextRunDate])
+}
+
+model PortfolioBlock {
+  id            String    @id @default(cuid())
+  userId        String    @db.Uuid
+  portfolio     Portfolio @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  index         Int
+  previousHash  String    @db.Char(64)
+  hash          String    @db.Char(64)
+  payload       String    @db.Text
+  createdAt     DateTime  @db.Timestamptz(6)
+  savingsPlanId String?
+  scheduledFor  DateTime? @db.Date
+
+  @@unique([userId, index])
+  @@unique([savingsPlanId, scheduledFor])
+}
+
+model QuoteCache {
+  assetType AssetType
+  symbol    String    @db.VarChar(160)
+  exchange  String    @default("") @db.VarChar(16)
+  priceEur  Decimal   @db.Decimal(60, 30)
+  asOf      DateTime  @db.Timestamptz(6)
+  fetchedAt DateTime  @db.Timestamptz(6)
+
+  @@id([assetType, symbol, exchange])
+}
+
+model ExchangeRateCache {
+  currency  String   @id @db.Char(3)
+  rateToEur Decimal  @db.Decimal(60, 30)
+  asOf      DateTime @db.Timestamptz(6)
+  fetchedAt DateTime @db.Timestamptz(6)
 }

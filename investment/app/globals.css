@@ -724,3 +724,56 @@ td, .asset-name b { font-size: 15px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Personal investments and virtual savings plans */
+.investment-section { margin-top: 24px; }
+.investment-section summary { cursor: pointer; font-size: 19px; font-weight: 500; }
+.investment-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.investment-heading h2 { margin-top: 5px; }
+.investment-intro { margin: 12px 0; color: var(--muted); line-height: 1.7; font-size: 16px; }
+.investment-form, .investment-selector { display: grid; gap: 16px; }
+.investment-form { max-width: 760px; margin-top: 18px; }
+.investment-form label, .investment-selector label { display: grid; gap: 7px; color: var(--ink); font-size: 15px; }
+.investment-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.investment-form input, .investment-form select {
+  width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #b6c8d1; border-radius: 9px;
+  background: white; color: var(--ink); font-size: 16px;
+}
+.investment-form input:focus-visible, .investment-form select:focus-visible,
+.investment-secondary:focus-visible, .investment-results button:focus-visible {
+  outline: 3px solid #75b8d5; outline-offset: 2px;
+}
+.investment-form .button, .investment-secondary { justify-self: start; }
+.investment-secondary { min-height: 44px; border: 1px solid #aac3cf; background: white; border-radius: 9px; color: #355565; padding: 9px 16px; font-size: 15px; }
+.investment-secondary:hover { background: #edf6fa; }
+.investment-form button:disabled, .investment-secondary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.investment-results { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.investment-results button { width: 100%; display: grid; gap: 4px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); text-align: left; background: white; color: var(--ink); }
+.investment-results button:hover { background: #edf6fa; }
+.investment-results button:last-child { border-bottom: 0; }
+.investment-results span, .investment-selected, .investment-hint, .quote-preview, .plan-list p, .chain-list p { font-size: 14px; line-height: 1.65; color: var(--muted); }
+.investment-selected { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: #edf6fa; border-radius: 9px; }
+.investment-selected svg { color: #31705b; flex-shrink: 0; }
+.investment-hint { margin-top: 12px; }
+.investment-error { color: #9c2c25 !important; line-height: 1.6; }
+.investment-warning { color: #81500a !important; line-height: 1.6; }
+.investment-success { color: #25604e; line-height: 1.6; }
+.quote-preview { padding: 12px 14px; border-radius: 9px; background: #f5f8fa; }
+.portfolio-table td { vertical-align: top; }
+.portfolio-table td small { display: block; max-width: 260px; margin-top: 5px; white-space: normal; color: var(--muted); line-height: 1.5; }
+.plan-list, .chain-list { list-style: none; padding: 0; margin: 16px 0; }
+.plan-list li { display: flex; justify-content: space-between; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.plan-list li:last-child { border-bottom: 0; }
+.chain-status { border-radius: 30px; padding: 7px 12px; font-size: 14px; font-weight: 500; }
+.chain-valid { background: #e6f4ee; color: #25604e; }
+.chain-invalid { background: #fae9e7; color: #9c2c25; }
+.chain-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.chain-list summary { font-size: 15px; }
+.chain-list code { overflow-wrap: anywhere; }
+.market-plan-entry { margin: 0 5% 75px; padding: 30px; border-radius: 17px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.market-plan-entry h2 { margin: 10px 0; font-size: 23px; }
+.market-plan-entry p { color: var(--muted); line-height: 1.7; }
+@media (max-width: 700px) {
+  .investment-fields { grid-template-columns: 1fr; }
+  .plan-list li, .market-plan-entry { flex-direction: column; align-items: flex-start; }
+}

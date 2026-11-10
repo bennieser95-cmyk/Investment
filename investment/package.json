@@ -14,7 +14,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:check": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/check-db.ts",
     "db:test-users": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test scripts/user-sync.test.ts",
-    "db:test-portfolios": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test scripts/portfolio.test.ts"
+    "db:test-portfolios": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test scripts/portfolio.test.ts",
+    "db:test-investments": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test scripts/investment-service.test.ts",
+    "db:test-investment-concurrency": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test scripts/investment-concurrency.check.ts"
   },
   "dependencies": {
     "@neondatabase/auth": "0.6.0-beta",
